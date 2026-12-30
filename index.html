@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NAZAN'S SON</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #2a1419, #120b0d 70%);
+      color: #fff;
+      overflow-x: hidden;
+    }
+    .scene {
+      position: relative;
+      width: min(340px, 90vw);
+      height: 230px;
+      cursor: pointer;
+      perspective: 900px;
+      margin-top: 150px;
+    }
+    .envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #d62839, #9e1120);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      overflow: visible;
+    }
+    .flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 125px;
+      background: linear-gradient(180deg, #ef3e4f, #b51727);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s, z-index 0s linear 0.45s;
+      z-index: 4;
+    }
+    .pocket {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #c62030, #8d0d1a);
+      clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+      border-radius: 12px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .card {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: 8px;
+      height: 185px;
+      background: #fffdf9;
+      color: #1d1a1b;
+      border-radius: 10px;
+      padding: 12px 12px 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), height 0.65s ease, z-index 0s linear 0.35s;
+      z-index: 2;
+    }
+    .photo-box {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: #1a1618;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .caption {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #7c0d19;
+    }
+    .scene.open .flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0s, z-index 0s linear 0.22s;
+    }
+    .scene.open .card {
+      transform: translateY(-120px);
+      height: 295px;
+      z-index: 5;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.2s, height 0.75s ease 0.2s, z-index 0s linear 0.2s;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+      z-index: 10;
+    }
+    button {
+      background: #33272b;
+      color: #fff;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #musicStatus {
+      font-size: 13px;
+      color: #ffb3b3;
+      text-align: center;
+      min-height: 18px;
+    }
+    .confetti {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 14px;
+      border-radius: 2px;
+      pointer-events: none;
+      animation: fall linear forwards;
+      z-index: 20;
+    }
+    @keyframes fall {
+      to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene" onclick="toggleEnvelope()">
+    <div class="envelope">
+      <div class="flap"></div>
+      <div class="card">
+        <div class="photo-box">
+          <img id="photo" src="images/azoş.jpg" alt="Sürpriz fotoğraf" />
+        </div>
+        <div class="caption">Nazan'ın biriciği</i></div>
+      </div>
+      <div class="pocket"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button type="button" onclick="toggleEnvelope()">Aç / Kapat</button>
+    <button type="button" id="musicBtn" onclick="toggleMusic()">Müzik: Başlat</button>
+  </div>
+  <div id="musicStatus"></div>
+
+  <audio id="bgMusic" src="music/icerdekanbagi.m4a" preload="auto" loop></audio>
+
+  <script>
+    const scene = document.getElementById('scene');
+    const bgMusic = document.getElementById('bgMusic');
+    const musicBtn = document.getElementById('musicBtn');
+    const musicStatus = document.getElementById('musicStatus');
+
+    bgMusic.addEventListener('error', () => {
+      musicStatus.textContent = 'Ses dosyası bulunamadı veya desteklenmiyor: music/icerdekanbagi.m4a';
+    });
+
+    bgMusic.addEventListener('play', () => {
+      musicBtn.textContent = 'Müzik: Durdur';
+      musicStatus.textContent = '';
+    });
+
+    bgMusic.addEventListener('pause', () => {
+      musicBtn.textContent = 'Müzik: Başlat';
+    });
+
+    function startMusic() {
+      bgMusic.volume = 0.7;
+      if (!bgMusic.paused) return;
+      bgMusic.play().then(() => {
+        document.removeEventListener('click', startMusic);
+        document.removeEventListener('keydown', startMusic);
+      }).catch((err) => {
+        if (err && err.name !== 'NotAllowedError') {
+          musicStatus.textContent = 'Ses çalınamadı: ' + err.message;
+        }
+      });
+    }
+
+    function toggleMusic() {
+      if (bgMusic.paused) {
+        startMusic();
+      } else {
+        bgMusic.pause();
+      }
+    }
+
+    window.addEventListener('load', startMusic);
+    document.addEventListener('click', startMusic);
+    document.addEventListener('keydown', startMusic);
+
+    function burstConfetti() {
+      const colors = ['#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#3a86ff', '#06d6a0'];
+      for (let i = 0; i < 65; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDuration = (1.8 + Math.random() * 1.8) + 's';
+        piece.style.animationDelay = (Math.random() * 0.35) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 4000);
+      }
+    }
+
+    function toggleEnvelope() {
+      startMusic();
+      const willOpen = !scene.classList.contains('open');
+      scene.classList.toggle('open', willOpen);
+      if (willOpen) {
+        burstConfetti();
+      }
+    }
+  </script>
+</body>
+</html>
